@@ -1,6 +1,10 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text, className: cls || ""});
+function replace(node, ...children) {
+  node.textContent = "";
+  node.append(...children);
+}
 const token = location.hash.slice(1);
 if (token && /^[\w-]{32,100}$/.test(token)) {
   sessionStorage.setItem("rz-session", token);
@@ -26,8 +30,8 @@ function display(scan) {
   for (const [count, text] of [[groups.filter(g=>g.count>0).length,"Open findings"],[groups.filter(g=>g.state==="cleared").length,"Cleared groups"],[groups.filter(g=>g.state==="unverified").length,"Unverified"],[Object.keys(scan.coverage).length,"Files examined"]]) {
     const f=el("div","","fact"); f.append(el("strong",count),el("span",text)); facts.append(f);
   }
-  $("summary").replaceChildren(facts, el("p", scan.created + " · SHA-256 " + scan.digest.slice(0,16) + "…", "meta"));
-  const list = $("findings"); list.replaceChildren();
+  replace($("summary"), facts, el("p", scan.created + " · SHA-256 " + scan.digest.slice(0,16) + "…", "meta"));
+  const list = $("findings"); replace(list);
   if (!groups.length) list.append(el("p", "No matching findings in the covered checks."));
   for (const g of groups.sort((a,b)=>Number(!!b.count)-Number(!!a.count)||rank[rules[a.rule][0]]-rank[rules[b.rule][0]]||a.path.localeCompare(b.path))) {
     const [severity,title,evidence,fix] = rules[g.rule], row=el("details","","finding"), head=el("summary","");
@@ -39,13 +43,13 @@ function display(scan) {
     if(refs[g.rule]) {const link=el("a","Read the advisory"); link.href=refs[g.rule]; link.target="_blank"; link.rel="noreferrer noopener"; body.append(link);}
     row.append(head,body); list.append(row);
   }
-  $("notes").replaceChildren(el("h3","Coverage"),el("p", scan.skipped+" excluded or unsupported files. Dependencies: two bundled advisories for exact numeric PyPI pins. Source: selected Python checks. Text: two credential indicators."));
+  replace($("notes"), el("h3","Coverage"),el("p", scan.skipped+" excluded or unsupported files. Dependencies: two bundled advisories for exact numeric PyPI pins. Source: selected Python checks. Text: two credential indicators."));
   scan.notes.forEach(([p,n])=>$("notes").append(el("p",p+" — "+n,"meta")));
   document.querySelectorAll(".history-button").forEach(b=>b.setAttribute("aria-current", String(Number(b.dataset.id)===scan.id)));
 }
 async function historyPage() {
   const scans=await api("/api/scans?offset="+offset), panel=$("history");
-  panel.replaceChildren(); if(!scans.length) panel.textContent="No scans on this page.";
+  replace(panel); if(!scans.length) panel.textContent="No scans on this page.";
   for(const s of scans) {
     const b=el("button","#"+s.id+"  "+s.project,"history-button"); b.dataset.id=s.id;
     b.setAttribute("aria-current",String(selected?.id===s.id));

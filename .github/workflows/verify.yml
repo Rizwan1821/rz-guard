@@ -1,0 +1,22 @@
+name: Verify local release
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m compileall -q guard scripts tests
+      - run: node --check web/desk.js
+      - run: python3 -m unittest discover -s tests -v
+      - name: Verify clean revision and explicit coverage-loss gate
+        run: |
+          python3 scripts/make_demo.py
+          python3 -m guard --db runtime/check.db scan runtime/demo/baseline.zip --project ci
+          rc=0
+          python3 -m guard --db runtime/check.db scan runtime/demo/revision.zip --project ci --fail-on high || rc=$?
+          test "$rc" -eq 3
