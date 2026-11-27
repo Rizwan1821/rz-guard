@@ -1,0 +1,2 @@
+# Evidence before closure
+The CLI and loopback upload service submit a bounded ZIP to the same disposable worker. The worker parses Python syntax without evaluating it, inspects selected configuration and plain dependency pins, and returns structural evidence. The controller writes each snapshot and its comparison in one SQLite transaction. Files are identified by their repository-relative path. A file that moved or lost coverage requires a new review. The interface reads the same stored result that CI can export. Only the Linux worker may process archives.
