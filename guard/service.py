@@ -7,6 +7,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 from .archive import MAX_ARCHIVE
+from .rules import RULES, REFERENCES
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "migrations" / "001_history.sql"
@@ -39,8 +40,6 @@ def reconcile(previous, scan):
         if key in current:
             continue
         covered = old["rule"] in scan["coverage"].get(old["path"], [])
-        if old["state"] == "cleared":
-            continue
         current[key] = dict(old, state="cleared" if covered else "unverified", count=0, lines=[])
     return current
 
@@ -68,6 +67,9 @@ class History:
             if latest.get("digest") == scan["digest"] and latest.get("coverage") == scan["coverage"] and latest.get("engine") == scan["engine"]:
                 return self.latest(name, db)
             scan = dict(scan, groups=reconcile(latest.get("groups", {}), scan))
+            if len(scan["groups"]) > 3000:
+                raise ValueError("Project exceeds 3,000 tracked groups. Start a fresh project key.")
+            scan["rulebook"] = {rule: dict(severity=meta[0], title=meta[1], evidence=meta[2], remediation=meta[3], reference=REFERENCES.get(rule)) for rule, meta in RULES.items()}
             del scan["findings"]
             db.execute("INSERT INTO scans(project,body) VALUES(?,?)", (name, json.dumps(scan)))
             return self.latest(name, db)

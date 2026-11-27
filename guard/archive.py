@@ -4,7 +4,7 @@ import re
 import stat
 import zipfile
 from pathlib import PurePosixPath
-from .rules import inspect_file, supported
+from .rules import TOKEN, inspect_file, supported
 
 MIB = 1024 * 1024
 MAX_ARCHIVE = 8 * MIB
@@ -19,7 +19,7 @@ def members(z):
     for entry in entries:
         name = entry.orig_filename
         path = name.rstrip("/")
-        if (len(name) > 240 or not path or any(ord(c) < 32 or ord(c) == 127 for c in name)
+        if (len(name) > 240 or TOKEN.search(name) or not path or any(ord(c) < 32 or ord(c) == 127 for c in name)
                 or not re.fullmatch(r"[A-Za-z0-9_./ @()+,=\-]+", name)
                 or any(part in {"", ".", ".."} for part in path.split("/"))):
             raise ValueError("Archive contains an unsafe or unsupported filename.")

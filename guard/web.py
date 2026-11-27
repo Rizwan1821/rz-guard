@@ -2,6 +2,7 @@ import hmac
 import json
 import re
 import secrets
+import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 from .archive import MAX_ARCHIVE
@@ -79,7 +80,7 @@ class Desk(BaseHTTPRequestHandler):
             self.send(201, self.server.history.save(name, scan))
         except ValueError as exc:
             self.send(400, {"error": str(exc)})
-        except OSError:
+        except (OSError, sqlite3.Error):
             self.send(503, {"error": "Local I/O failed. Check free space and permissions."})
 
 def server(history, port, token=None):
