@@ -2,7 +2,9 @@
 
 Review a Python source snapshot, make a change, and find out which findings the next scan can actually verify. A deleted, renamed or unreadable file stays **unverified**. A finding clears only when its rule runs again on the same path and sees no match.
 
-![Local review desk with a real synthetic rescan](screenshots/review-desk.png)
+![Review desk after scanning both bundled source snapshots](screenshots/review-desk.png)
+
+Read **Coverage lost** before treating a rescan as a fix. In the captured revision the parser disappeared, so RZ Guard retains the prior finding as unverified while four other groups clear on the original paths.
 
 ### Try the two-minute demonstration
 
