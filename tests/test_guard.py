@@ -28,6 +28,21 @@ class Analysis(unittest.TestCase):
         self.assertEqual(metrics["fp"], 0)
         self.assertGreaterEqual(metrics["recall"], 0.9)
 
+    def test_flow_line_evidence_and_reassignment(self):
+        source = ('import os, logging\nfrom getpass import getpass as prompt\n'
+                  'if use_env:\n    value = os.environ["APP_PASSWORD"]\nelse:\n    value = prompt()\n'
+                  'copy = "{}".format(value)\nlogging.info(f"configured {copy}")\n'
+                  'value = "masked"\nprint(value)\n')
+        covered, matches, notes = inspect_file("flow.py", source)
+        self.assertIn("FLOW-01", covered)
+        self.assertEqual(matches["FLOW-01"], {"lines": [8], "count": 1})
+        self.assertFalse(notes)
+        unhandled = source + "with stream:\n    print(copy)\n"
+        covered, matches, notes = inspect_file("flow.py", unhandled)
+        self.assertNotIn("FLOW-01", covered)
+        self.assertEqual(matches["FLOW-01"]["lines"], [8])
+        self.assertTrue(notes)
+
     def test_all_labelled_positive_and_negative_pairs(self):
         cases = [
             ("a.py","eval(value)","str(value)","PY-01"),
