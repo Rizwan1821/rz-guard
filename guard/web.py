@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 from .archive import MAX_ARCHIVE
 from .rules import RULES, REFERENCES
+from .report import FORMATS, render
 from .service import ROOT, project_name, run_worker
 
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -55,8 +56,13 @@ class Desk(BaseHTTPRequestHandler):
             if not re.fullmatch(r"\d{1,7}", offset):
                 return self.send(400, {"error":"Invalid history offset."})
             return self.send(200, self.server.history.list(int(offset)))
-        match = re.fullmatch(r"/api/scans/([0-9]{1,12})", route.path)
+        match = re.fullmatch(r"/api/scans/([0-9]{1,12})(/export)?", route.path)
         found = self.server.history.get(int(match[1])) if match else None
+        if found and match[2]:
+            fmt = parse_qs(route.query, keep_blank_values=True).get("format", ["json"])
+            if len(fmt) != 1 or fmt[0] not in FORMATS:
+                return self.send(400, {"error": "Choose json, sarif or html."})
+            return self.send(200, render(found, fmt[0]).encode("utf-8"), FORMATS[fmt[0]])
         self.send(200 if found else 404, found or {"error": "Scan not found."})
     def do_POST(self):
         if not self.allowed():

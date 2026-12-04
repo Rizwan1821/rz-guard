@@ -5,6 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 from .archive import MAX_ARCHIVE
+from .report import FORMATS, render
 from .rules import RULES
 from .service import History, project_name, run_worker
 from .web import server
@@ -24,6 +25,7 @@ def main():
     sub.add_parser("history")
     show = sub.add_parser("export")
     show.add_argument("id", type=int)
+    show.add_argument("--format", choices=FORMATS, default="json")
     opts = root.parse_args()
     try:
         os.umask(0o077)
@@ -38,7 +40,7 @@ def main():
             result = db.get(opts.id)
             if not result:
                 raise ValueError("No scan has that ID.")
-            print(json.dumps(result, indent=2))
+            print(render(result, opts.format))
         else:
             name = project_name(opts.project)
             with opts.archive.open("rb") as f:

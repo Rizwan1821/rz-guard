@@ -149,4 +149,40 @@ class DeskApi(unittest.TestCase):
         self.assertEqual(self.request("GET","/api/scans?offset=oops",**headers)[0],400)
         self.assertEqual(self.request("GET","/api/scans/991",**headers)[0],404)
 
+    def test_export_permissions_formats_and_coverage_loss(self):
+        headers = {"Authorization": "Bearer " + self.http.token, "Content-Type": "application/zip", "X-Project": "demo"}
+        before, after = snapshots()
+        self.request("POST", "/api/scans", archive(before), **headers)
+        status, raw = self.request("POST", "/api/scans", archive(after), **headers)
+        self.assertEqual(status, 201)
+        path = f"/api/scans/{json.loads(raw)['id']}/export"
+        self.assertEqual(self.request("GET", path + "?format=html")[0], 401)
+        self.assertEqual(self.request("GET", path + "?format=unknown", **headers)[0], 400)
+        self.assertEqual(json.loads(self.request("GET", path, **headers)[1]), json.loads(raw))
+        sarif = json.loads(self.request("GET", path + "?format=sarif", **headers)[1])
+        self.assertEqual(sarif["version"], "2.1.0")
+        run = sarif["runs"][0]
+        self.assertEqual(len(run["properties"]["clearedGroups"]), 4)
+        self.assertEqual([result["kind"] for result in run["results"]], ["review"])
+        self.assertNotIn("region", run["results"][0]["locations"][0]["physicalLocation"])
+        self.assertTrue(run["invocations"][0]["toolExecutionNotifications"])
+        self.assertIn(b"unverified", self.request("GET", path + "?format=html", **headers)[1])
+
+    def test_portable_reports_escape_paths_and_keep_fingerprints_stable(self):
+        from guard.report import render, sarif
+        history = self.http.history
+        def save(source):
+            return history.save("demo", run_worker(archive({"with space.py": source})))
+        original = save("eval(value)")
+        revised = save("\n\neval(value)")
+        first, second = (sarif(scan)["runs"][0]["results"][0] for scan in (original, revised))
+        self.assertEqual(first["partialFingerprints"], second["partialFingerprints"])
+        place = second["locations"][0]["physicalLocation"]
+        self.assertEqual((place["artifactLocation"]["uri"], place["region"]["startLine"]), ("with%20space.py", 3))
+        revised["notes"].append(["<synthetic>", "quote & markup"])
+        self.assertIn("&lt;synthetic&gt; — quote &amp; markup", render(revised, "html"))
+        del revised["rulebook"]
+        self.assertIn("recorded engine version", render(revised, "html"))
+        self.assertEqual(sarif(revised)["runs"][0]["results"][0]["level"], "warning")
+
 if __name__=="__main__":unittest.main()

@@ -68,9 +68,16 @@ document.querySelector("form").onsubmit=async e=>{
     display(result); offset=0; await historyPage(); $("status").textContent="Assessment saved."; }
   catch(error){notify(error);} finally {button.disabled=false;}
 };
-$("export").onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(selected,null,2)],{type:"application/json"}));
-  const a=el("a","");a.href=url;a.download=selected.project+"-scan-"+selected.id+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+$("export").onclick=async()=>{
+  const scan=selected, format=$("format").value.toLowerCase();
+  try {
+    const response=await fetch("/api/scans/"+scan.id+"/export?format="+format,
+      {headers:{Authorization:"Bearer "+(sessionStorage.getItem("rz-session") || "")}});
+    if(!response.ok)throw Error("Report export failed ("+response.status+").");
+    const url=URL.createObjectURL(await response.blob());
+    const link=el("a","");link.href=url;link.download=scan.project+"-scan-"+scan.id+"."+format;
+    link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  } catch(error){notify(error);}
 };
 (async()=>{const data=await api("/api/rules");rules=data.rules;refs=data.references;
  const scans=await historyPage();if(scans.length)display(await api("/api/scans/"+scans[0].id));})().catch(notify);

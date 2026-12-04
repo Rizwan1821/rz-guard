@@ -37,3 +37,14 @@ Exit codes: 0 success, 1 threshold met, 2 invocation/analysis failure, 3 incompl
 Rule-and-path groups deliberately combine repeated occurrences. Line samples stop at twelve. Files over 512 KiB, unsupported syntax and non-UTF-8 text lose relevant coverage. The ZIP parser accepts a restricted ASCII filename set. AST checks are syntactic and can miss aliases or flag shadowed names. Dependency matching covers the two bundled advisories and selected requirements filenames. Use a full dependency scanner for current ecosystem-wide coverage. A cleared credential finding says nothing about revocation. No multi-user or public deployment is supported.
 
 [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [Tests](docs/testing.md) · [Security reporting](SECURITY.md). MIT license. This project was developed with AI assistance. Synthetic fixtures contain no operational secrets.
+
+### Export an assessment
+
+Select a saved scan in the desk, choose JSON, SARIF or HTML, and use **Export report**. The CLI uses the same renderer.
+
+```sh
+python3 -m guard --db runtime/demo.sqlite3 export 1 --format sarif > scan.sarif
+python3 -m guard --db runtime/demo.sqlite3 export 1 --format html > scan.html
+```
+
+JSON preserves the saved assessment. HTML includes the finding history and remediation for offline review. SARIF 2.1.0 emits one result per rule and path, including a stable fingerprint when line numbers shift. Coverage loss produces a review result and a tool notification. Confirmed clearances are listed in the run properties. Keep the existing `--fail-on` gate in CI so an incomplete assessment needs review.
