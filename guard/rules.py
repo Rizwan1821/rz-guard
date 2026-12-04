@@ -2,8 +2,10 @@
 import ast
 import re
 from pathlib import PurePosixPath
+from .credential_flow import credential_output
 
 RULES = {
+    "FLOW-01": ("High", "Credential reaches diagnostic output", "A recognized credential source reaches print or a standard logging call through local assignments.", "Remove the sensitive value from output. Review access to existing logs and rotate any exposed credential."),
     "PY-01": ("High", "Dynamic Python execution", "A direct eval or exec call can treat data as Python instructions.", "Replace expression evaluation with a constrained data parser. Check the file again after editing."),
     "TLS-01": ("High", "TLS verification disabled", "A Requests HTTP call explicitly passes verify=False.", "Restore certificate validation. If the service uses a private CA, supply its trusted CA bundle."),
     "CFG-01": ("Medium", "Django debug enabled", "A settings.py module assigns the literal True to DEBUG.", "Move debug mode behind an explicit development setting and review the production configuration."),
@@ -49,6 +51,13 @@ def inspect_file(path, body):
             notices.append("Python syntax could not be analysed")
         else:
             covered.update(("PY-01", "TLS-01"))
+            flow_hits, flow_complete = credential_output(tree)
+            for number in flow_hits:
+                hit("FLOW-01", number)
+            if flow_complete:
+                covered.add("FLOW-01")
+            else:
+                notices.append("Credential-flow rule has incomplete control-flow or assignment coverage")
             if name == "settings.py":
                 covered.add("CFG-01")
             requests_names = set()

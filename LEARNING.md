@@ -17,4 +17,4 @@ Start with the two ZIPs produced by `scripts/make_demo.py`. Scan them in order w
 
 **Interview questions.** Why group by rule and path? It tolerates shifted lines at the cost of distinguishing multiple occurrences. Why does a missing file remain unverified? No current evidence establishes that the rule ran there. What is the cost of comparison? Reconciliation visits current and previous finding groups using dictionary lookups, approximately O(current + previous); archive inspection has separate input limits.
 
-**Independent extension.** Implement a single, scoped Python data-flow rule. Start with labelled assignment, reassignment and function-boundary cases, then report precision and recall on separately held-out source snippets. Keep the worker's execution restrictions intact.
+**Independent extension.** Extend the existing credential-flow rule to one additional source. Start with labelled assignment, reassignment and function-boundary cases, then report precision and recall on separately held-out source snippets. Keep the worker's execution restrictions intact.

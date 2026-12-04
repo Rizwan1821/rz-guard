@@ -68,5 +68,5 @@ def assess(raw, strip_root=False):
                 findings[path + "|" + rule] = dict(rule=rule, path=path, **locations)
             if len(findings) > 1000:
                 raise ValueError("Archive exceeds 1,000 finding groups.")
-    return dict(schema=1, engine="0.1.0", digest=hashlib.sha256(raw).hexdigest(),
+    return dict(schema=1, engine="0.2.0", digest=hashlib.sha256(raw).hexdigest(),
                 coverage=coverage, findings=findings, notes=notes, skipped=skipped)

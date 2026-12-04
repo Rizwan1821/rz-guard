@@ -21,6 +21,13 @@ from guard.web import server
 from scripts.make_demo import archive, snapshots
 
 class Analysis(unittest.TestCase):
+    def test_credential_flow_on_labelled_sources_and_sinks(self):
+        from scripts.evaluate_flow import evaluate
+        metrics = evaluate()
+        self.assertEqual(metrics["samples"], metrics["tp"] + metrics["tn"] + metrics["fp"] + metrics["fn"])
+        self.assertEqual(metrics["fp"], 0)
+        self.assertGreaterEqual(metrics["recall"], 0.9)
+
     def test_all_labelled_positive_and_negative_pairs(self):
         cases = [
             ("a.py","eval(value)","str(value)","PY-01"),
@@ -114,6 +121,16 @@ class Journal(unittest.TestCase):
         self.save({"a.py":"pass"})
         with self.assertRaises(ValueError):self.history.save("demo",run_worker(b"no"))
         self.assertEqual(len(self.history.list()),1)
+
+    def test_partial_control_flow_cannot_clear_existing_credentials_finding(self):
+        src = 'import os\nvalue=os.getenv("API_KEY")\nprint(value)'
+        first = self.save({"config.py": src})
+        self.assertEqual(first["groups"]["config.py|FLOW-01"]["state"], "new")
+        partial = self.save({"config.py": 'for row in rows:\n    print(row)'})
+        self.assertNotIn("FLOW-01", partial["coverage"]["config.py"])
+        self.assertEqual(partial["groups"]["config.py|FLOW-01"]["state"], "unverified")
+        cleared = self.save({"config.py": 'print("configured")'})
+        self.assertEqual(cleared["groups"]["config.py|FLOW-01"]["state"], "cleared")
 
 class DeskApi(unittest.TestCase):
     def setUp(self):
