@@ -28,6 +28,8 @@ def sarif(scan):
         rules.append(entry)
     results, cleared = [], []
     warnings = [{"level": "warning", "message": {"text": f"{path}: {note}"}} for path, note in scan["notes"]]
+    if scan.get("disabled"):
+        warnings.append({"level": "note", "message": {"text": "Disabled rules: " + ", ".join(scan["disabled"])}})
     for group in scan["groups"].values():
         rid, path, state = group["rule"], group["path"], group["state"]
         if state == "cleared":
@@ -68,6 +70,8 @@ def html(scan):
                  ", ".join(map(str, group["lines"])) or "—", rule["remediation"])
         body.append("<tr>" + "".join("<td>" + escape(v) + "</td>" for v in cells) + "</tr>")
     notes = "".join("<li>" + escape(path + " — " + message) + "</li>" for path, message in scan["notes"])
+    if scan.get("disabled"):
+        notes += "<li>Disabled rules: " + escape(", ".join(scan["disabled"])) + "</li>"
     title = escape(f"{scan['project']} / assessment {scan['id']}")
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">

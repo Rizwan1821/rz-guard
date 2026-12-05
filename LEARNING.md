@@ -13,7 +13,9 @@ Start with the two ZIPs produced by `scripts/make_demo.py`. Scan them in order w
 
 **Exercise.** Add two blank lines before a matched call in a disposable fixture. Compare both SARIF files. The sample line should change and the rule/path fingerprint should stay the same. Remove the file and confirm the result becomes unverified. Restore a clean version at the same path and check the clearance.
 
-**Debugging.** If a scan fails before creating history, run the Linux worker-permissions test and inspect the ZIP limits. If a CI threshold returns 3, inspect coverage notes and unverified groups first. For a historical export, use the rulebook saved with that scan. Older rows without a description report the metadata as unavailable.
+**Script checks.** In `guard/javascript.py`, follow the cursor through a synthetic TypeScript assignment. Why check fields on syntax nodes? An identical string inside a comment or quoted example has a different structure. Try a literal, a template substitution and a computed property. Add a regression for the last case before extending the check. Successful parsing alone does not establish whether a value can reach an unsafe sink.
+
+**Debugging.** If a scan fails before creating history, run the Linux worker-permissions test and inspect the ZIP limits. If a CI threshold returns 3, inspect disabled rules, coverage notes and unverified groups first. For a historical export, use the rulebook saved with that scan. Older rows without a description report the metadata as unavailable.
 
 **Interview questions.** Why group by rule and path? It tolerates shifted lines at the cost of distinguishing multiple occurrences. Why does a missing file remain unverified? No current evidence establishes that the rule ran there. What is the cost of comparison? Reconciliation visits current and previous finding groups using dictionary lookups, approximately O(current + previous); archive inspection has separate input limits.
 

@@ -15,11 +15,15 @@ MIGRATION = ROOT / "migrations" / "001_history.sql"
 def run_worker(raw, strip=False):
     if len(raw) > MAX_ARCHIVE:
         raise ValueError("Archive exceeds 8 MiB.")
+    disabled = {item.strip() for item in os.getenv("RZ_GUARD_DISABLED_RULES", "").split(",") if item.strip()}
+    if disabled - RULES.keys() or disabled == RULES.keys():
+        raise ValueError("RZ_GUARD_DISABLED_RULES must name known rule IDs and leave at least one active.")
     # -I prevents user site packages and PYTHONPATH from influencing the worker.
     bootstrap = "import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module('guard.worker',run_name='__main__')"
     try:
         proc = subprocess.run([sys.executable, "-IB", "-c", bootstrap, str(ROOT), "strip" if strip else "keep"],
-                              input=raw, capture_output=True, env={"PATH": os.defpath}, timeout=8, cwd=ROOT)
+                              input=raw, capture_output=True, timeout=8, cwd=ROOT,
+                              env={"PATH": os.defpath, "RZ_GUARD_DISABLED_RULES": ",".join(sorted(disabled))})
     except subprocess.TimeoutExpired as exc:
         raise ValueError("Analysis exceeded the worker time limit.") from exc
     try:
@@ -64,7 +68,7 @@ class History:
             row = db.execute("SELECT body FROM scans WHERE project=? ORDER BY id DESC LIMIT 1", (name,)).fetchone()
             latest = json.loads(row[0]) if row else {}
             # An immediate retry of identical bytes is idempotent. Historical A/B/A is a new scan.
-            if latest.get("digest") == scan["digest"] and latest.get("coverage") == scan["coverage"] and latest.get("engine") == scan["engine"]:
+            if all(latest.get(key) == scan.get(key) for key in ("digest", "coverage", "engine", "disabled", "notes")):
                 return self.latest(name, db)
             scan = dict(scan, groups=reconcile(latest.get("groups", {}), scan))
             if len(scan["groups"]) > 3000:

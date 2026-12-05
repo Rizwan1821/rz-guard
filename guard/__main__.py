@@ -11,7 +11,7 @@ from .service import History, project_name, run_worker
 from .web import server
 
 def main():
-    root = argparse.ArgumentParser(prog="python -m guard", description="Assess an authorized Python source ZIP locally.")
+    root = argparse.ArgumentParser(prog="python -m guard", description="Assess an authorized source ZIP locally.")
     root.add_argument("--db", default=os.environ.get("RZ_GUARD_DB", str(Path.home()/".local"/"share"/"rz-guard"/"history.sqlite3")))
     sub = root.add_subparsers(dest="cmd", required=True)
     web = sub.add_parser("desk", help="Launch the private browser workspace")
@@ -49,6 +49,8 @@ def main():
             if opts.json:
                 print(json.dumps(result, indent=2))
             else:
+                if result.get("disabled"):
+                    print("Disabled rules: " + ", ".join(result["disabled"]))
                 print(f"RZ GUARD  /  {name}  /  scan {result['id']}\n{len(result['coverage'])} files examined; {len(result['notes'])} coverage notes; {result['skipped']} skipped.")
                 for item in result["groups"].values():
                     print(f"{item['state']:10} {item['rule']:7} {item['path']}  {item['lines']}")

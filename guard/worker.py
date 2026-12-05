@@ -31,7 +31,8 @@ def main():
         print(json.dumps({"denied": len(denied)}))
         return 0
     try:
-        result = assess(sys.stdin.buffer.read(MAX_ARCHIVE + 1), sys.argv[-1] == "strip")
+        disabled = set(filter(None, os.environ.get("RZ_GUARD_DISABLED_RULES", "").split(",")))
+        result = assess(sys.stdin.buffer.read(MAX_ARCHIVE + 1), sys.argv[-1] == "strip", disabled)
         print(json.dumps(result, separators=(",", ":")))
     except (ValueError, zipfile.BadZipFile, RuntimeError, OSError, EOFError, zlib.error, RecursionError) as exc:
         # ZIP error details can contain a member name or untrusted bytes.

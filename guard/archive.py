@@ -36,7 +36,7 @@ def members(z):
             result.append(entry)
     return result
 
-def assess(raw, strip_root=False):
+def assess(raw, strip_root=False, disabled=frozenset()):
     if not raw or len(raw) > MAX_ARCHIVE:
         raise ValueError("Select a ZIP no larger than 8 MiB.")
     coverage, findings, notes = {}, {}, []
@@ -62,11 +62,15 @@ def assess(raw, strip_root=False):
                 notes.append([path, "Binary or non-UTF-8 text"])
                 continue
             checks, hits, warnings = inspect_file(path, body)
-            coverage[path] = checks
+            coverage[path] = [rule for rule in checks if rule not in disabled]
+            if not coverage[path]:
+                warnings.append("No active checks covered this file")
             notes.extend([path, warning] for warning in warnings)
             for rule, locations in hits.items():
+                if rule in disabled:
+                    continue
                 findings[path + "|" + rule] = dict(rule=rule, path=path, **locations)
             if len(findings) > 1000:
                 raise ValueError("Archive exceeds 1,000 finding groups.")
-    return dict(schema=1, engine="0.2.0", digest=hashlib.sha256(raw).hexdigest(),
+    return dict(schema=1, engine="0.3.0", digest=hashlib.sha256(raw).hexdigest(), disabled=sorted(disabled),
                 coverage=coverage, findings=findings, notes=notes, skipped=skipped)

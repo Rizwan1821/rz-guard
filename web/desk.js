@@ -43,7 +43,8 @@ function display(scan) {
     if(refs[g.rule]) {const link=el("a","Read the advisory"); link.href=refs[g.rule]; link.target="_blank"; link.rel="noreferrer noopener"; body.append(link);}
     row.append(head,body); list.append(row);
   }
-  replace($("notes"), el("h3","Coverage"),el("p", scan.skipped+" excluded or unsupported files. Dependencies: two bundled advisories for exact numeric PyPI pins. Source: selected Python checks. Text: two credential indicators."));
+  replace($("notes"), el("h3","Coverage"),el("p", scan.skipped+" excluded or unsupported files. Checks that covered at least one file: "+([...new Set(Object.values(scan.coverage).flat())].sort().join(", ") || "none")+"."));
+  if (scan.disabled?.length) $("notes").append(el("p","Disabled by operator: "+scan.disabled.join(", ")));
   scan.notes.forEach(([p,n])=>$("notes").append(el("p",p+" — "+n,"meta")));
   document.querySelectorAll(".history-button").forEach(b=>b.setAttribute("aria-current", String(Number(b.dataset.id)===scan.id)));
 }

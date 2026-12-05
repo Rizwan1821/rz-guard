@@ -3,8 +3,12 @@ import ast
 import re
 from pathlib import PurePosixPath
 from .credential_flow import credential_output
+from .javascript import CHECKS, EXTENSIONS, inspect_script
 
 RULES = {
+    "JS-01": ("High", "Dynamic script evaluation", "A direct eval or Function expression receives a nonliteral argument.", "Trace its source and replace dynamic evaluation with explicit dispatch or structured parsing."),
+    "DOM-01": ("Medium", "Dynamic HTML assignment", "A nonliteral value is assigned to innerHTML or outerHTML.", "Trace the value. Use textContent for plain text or a maintained HTML sanitizer for intentional markup."),
+    "TLS-02": ("High", "Certificate rejection disabled", "An object has a rejectUnauthorized property set to false.", "Check whether the object configures a TLS client. Restore certificate validation and configure trusted roots."),
     "FLOW-01": ("High", "Credential reaches diagnostic output", "A recognized credential source reaches print or a standard logging call through local assignments.", "Remove the sensitive value from output. Review access to existing logs and rotate any exposed credential."),
     "PY-01": ("High", "Dynamic Python execution", "A direct eval or exec call can treat data as Python instructions.", "Replace expression evaluation with a constrained data parser. Check the file again after editing."),
     "TLS-01": ("High", "TLS verification disabled", "A Requests HTTP call explicitly passes verify=False.", "Restore certificate validation. If the service uses a private CA, supply its trusted CA bundle."),
@@ -20,7 +24,7 @@ TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{
 PRIVATE = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
 PINS = {"requests": ("DEP-01", (2, 32, 4)), "pyyaml": ("DEP-02", (5, 4, 0))}
 TEXT_EXT = {".py", ".txt", ".md", ".json", ".yaml", ".yml", ".toml", ".ini", ".env",
-            ".cfg", ".js", ".ts", ".sh", ".pem", ".key", ".conf", ".properties"}
+            ".cfg", ".sh", ".pem", ".key", ".conf", ".properties"} | set(EXTENSIONS)
 METHODS = {"get", "post", "put", "patch", "head", "delete", "options", "request"}
 
 def supported(path):
@@ -44,6 +48,13 @@ def inspect_file(path, body):
         if TOKEN.search(line):
             hit("TOK-01", number)
     name = PurePosixPath(path).name
+    language = EXTENSIONS.get(PurePosixPath(path).suffix.lower())
+    if language:
+        notice = inspect_script(language, body, hit)
+        if notice:
+            notices.append(notice)
+        else:
+            covered.update(CHECKS)
     if name.endswith(".py"):
         try:
             tree = ast.parse(body)
