@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-Optional JavaScript and TypeScript syntax checks, operator-controlled rule exclusions and an explicit policy in saved reports. Recheck affected files after installing the optional parsers. Legacy snapshots remain readable.
+Optional JavaScript and TypeScript syntax checks, operator-controlled rule exclusions and an explicit policy in saved reports. A third dependency check covers urllib3. CI verifies the shipped advisory ranges on changes and weekly. The desk now uses descriptions from the saved scan and prioritizes coverage loss over cleared groups. Recheck affected files after installing the optional parsers. Legacy snapshots remain readable.
 
 ## 0.2.0
 

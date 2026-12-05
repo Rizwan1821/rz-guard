@@ -10,7 +10,7 @@ if (token && /^[\w-]{32,100}$/.test(token)) {
   sessionStorage.setItem("rz-session", token);
   history.replaceState(null, "", "/");
 }
-let selected, rules, refs, offset = 0;
+let selected, offset = 0;
 async function api(path, options = {}) {
   const headers = {...options.headers, Authorization: "Bearer " + (sessionStorage.getItem("rz-session") || "")};
   const res = await fetch(path, {...options, headers});
@@ -33,14 +33,22 @@ function display(scan) {
   replace($("summary"), facts, el("p", scan.created + " · SHA-256 " + scan.digest.slice(0,16) + "…", "meta"));
   const list = $("findings"); replace(list);
   if (!groups.length) list.append(el("p", "No matching findings in the covered checks."));
-  for (const g of groups.sort((a,b)=>Number(!!b.count)-Number(!!a.count)||rank[rules[a.rule][0]]-rank[rules[b.rule][0]]||a.path.localeCompare(b.path))) {
-    const [severity,title,evidence,fix] = rules[g.rule], row=el("details","","finding"), head=el("summary","");
+  const priority = g => rank[scan.rulebook?.[g.rule]?.severity] ?? 3;
+  const stateOrder = g => g.count ? 0 : g.state === "unverified" ? 1 : 2;
+  for (const g of groups.sort((a,b)=>stateOrder(a)-stateOrder(b)||priority(a)-priority(b)||a.path.localeCompare(b.path))) {
+    const {severity,title,evidence,remediation,reference} = scan.rulebook?.[g.rule] || {
+      severity:"Unrecorded", title:g.rule, evidence:"This saved scan has no rule description.",
+      remediation:"Consult the rule in the recorded engine version."
+    };
+    const row=el("details","","finding"), head=el("summary","");
     head.append(el("b",title),el("span",severity + " · " + labels[g.state],"chip"));
     head.append(el("div",g.path + (g.lines.length ? " · L" + g.lines.join(", ") : "") + " · " + g.rule,"meta"));
     const body=el("div","");
     body.append(el("p", g.count ? evidence : g.state==="cleared" ? "This rule ran on the same path and no longer matched." : "The current scan could not recheck this rule on the original path."),
-                el("p","Next step · " + fix));
-    if(refs[g.rule]) {const link=el("a","Read the advisory"); link.href=refs[g.rule]; link.target="_blank"; link.rel="noreferrer noopener"; body.append(link);}
+                el("p","Next step · " + remediation));
+    if(reference && /^https:\/\/github\.com\/advisories\/GHSA-[a-z0-9-]+$/.test(reference)) {
+      const link=el("a","Read the advisory"); link.href=reference; link.target="_blank"; link.rel="noreferrer noopener"; body.append(link);
+    }
     row.append(head,body); list.append(row);
   }
   replace($("notes"), el("h3","Coverage"),el("p", scan.skipped+" excluded or unsupported files. Checks that covered at least one file: "+([...new Set(Object.values(scan.coverage).flat())].sort().join(", ") || "none")+"."));
@@ -80,5 +88,5 @@ $("export").onclick=async()=>{
     link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   } catch(error){notify(error);}
 };
-(async()=>{const data=await api("/api/rules");rules=data.rules;refs=data.references;
+(async()=>{
  const scans=await historyPage();if(scans.length)display(await api("/api/scans/"+scans[0].id));})().catch(notify);
