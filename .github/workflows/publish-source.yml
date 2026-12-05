@@ -1,0 +1,41 @@
+name: Publish v0.3.0
+on:
+  push:
+    branches: ['release/v0.3.0']
+permissions: {}
+jobs:
+  release:
+    if: github.repository == 'Rizwan1821/rz-guard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify source revision and publish source release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVISION: 19dc5fe910d8f85fce898f0791520753dcfce6dc
+          TAG: v0.3.0
+          TITLE: "RZ Guard 0.3.0"
+          NOTES: |
+            Local Linux/WSL2 ZIP scanner with Python credential flow, optional syntax-based JavaScript and TypeScript checks, configurable rule exclusions, and coverage-aware SARIF, HTML and JSON exports. Install requirements.lock for the optional parsers. Missing checks or a disabled rule cannot clear previous findings.
+            
+            The offline pin catalogue covers three specific GitHub advisories. A scheduled check compares the shipped rules with their reviewed records. The scanner never executes uploaded code or sends manifests to an external provider.
+            
+            Verified 33 tests with grammars installed, Chromium uploads, history, mobile layout and all three downloads. CI checks coverage, dependency advisories, Bandit and Git history. The small labelled Python flow fixture exposed a custom logger miss. JS and TS checks are syntax indicators. Review findings and coverage gaps manually.
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref_sha() {
+            gh api "repos/$GH_REPO/git/ref/$1" --jq .object.sha
+          }
+          test "$(ref_sha heads/main)" = "$REVISION"
+          if ! ref_sha "tags/$TAG" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$REVISION" --silent
+          fi
+          test "$(ref_sha "tags/$TAG")" = "$REVISION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --target "$REVISION" --latest --title "$TITLE" --notes "$NOTES"
+          fi
+          gh release view "$TAG" --json url,tagName,isDraft
