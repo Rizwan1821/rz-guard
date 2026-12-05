@@ -17,12 +17,15 @@ RULES = {
     "TOK-01": ("High", "GitHub credential candidate", "Text matches a supported GitHub token shape. Its value is withheld.", "Review locally, revoke confirmed tokens, and use a secret store. Token validity is never tested."),
     "DEP-01": ("Medium", "Requests pin matches an advisory", "A numeric Requests pin predates the fix for GHSA-9hjg-9r4m-mvj7.", "Review the advisory and upgrade to a compatible patched release, at least 2.32.4 for this advisory."),
     "DEP-02": ("Critical", "PyYAML pin matches an advisory", "A numeric PyYAML pin predates the fix for GHSA-8q59-q68h-6hv4.", "Review the advisory and upgrade to a compatible patched release, at least 5.4 for this advisory."),
+    "DEP-03": ("Medium", "urllib3 pin matches an advisory", "A numeric urllib3 pin predates the PoolManager redirect-handling fix in GHSA-pq67-6m6q-mj2v.", "Review redirect handling and upgrade to a compatible patched release, at least 2.5.0 for this advisory."),
 }
 REFERENCES = {"DEP-01": "https://github.com/advisories/GHSA-9hjg-9r4m-mvj7",
-              "DEP-02": "https://github.com/advisories/GHSA-8q59-q68h-6hv4"}
+              "DEP-02": "https://github.com/advisories/GHSA-8q59-q68h-6hv4",
+              "DEP-03": "https://github.com/advisories/GHSA-pq67-6m6q-mj2v"}
 TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{50,255})\b")
 PRIVATE = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
-PINS = {"requests": ("DEP-01", (2, 32, 4)), "pyyaml": ("DEP-02", (5, 4, 0))}
+PINS = {"requests": ("DEP-01", (2, 32, 4)), "pyyaml": ("DEP-02", (5, 4, 0)),
+        "urllib3": ("DEP-03", (2, 5, 0))}
 TEXT_EXT = {".py", ".txt", ".md", ".json", ".yaml", ".yml", ".toml", ".ini", ".env",
             ".cfg", ".sh", ".pem", ".key", ".conf", ".properties"} | set(EXTENSIONS)
 METHODS = {"get", "post", "put", "patch", "head", "delete", "options", "request"}

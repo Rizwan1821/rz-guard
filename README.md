@@ -51,7 +51,9 @@ Exit codes: 0 success, 1 threshold met, 2 invocation/analysis failure, 3 incompl
 
 ### Limitations
 
-Rule-and-path groups deliberately combine repeated occurrences. Line samples stop at twelve. Files over 512 KiB, unsupported syntax and non-UTF-8 text lose relevant coverage. The ZIP parser accepts a restricted ASCII filename set. AST checks are syntactic and can miss aliases or flag shadowed names. Dependency matching covers the two bundled advisories and selected requirements filenames. Use a full dependency scanner for current ecosystem-wide coverage. A cleared credential finding says nothing about revocation. No multi-user or public deployment is supported.
+Rule-and-path groups deliberately combine repeated occurrences. Line samples stop at twelve. Files over 512 KiB, unsupported syntax and non-UTF-8 text lose relevant coverage. The ZIP parser accepts a restricted ASCII filename set. A cleared credential finding says nothing about revocation. The desk supports a single local operator.
+
+Dependency checks cover one reviewed advisory each for Requests, PyYAML and urllib3 in exact numeric pins in `requirements.txt` and `requirements-*.txt`. New vulnerabilities, other packages and transitive dependencies are outside this catalogue. CI runs `python3 -m scripts.verify_advisories` on changes and weekly. It fetches the three public GitHub advisory IDs, checks withdrawal, severity, affected ranges and patch versions, and fails on drift for maintainer review. Scanning runs offline. The verifier never reads an uploaded manifest.
 
 [Architecture](docs/architecture.md) · [Deployment](docs/deployment.md) · [Tests](docs/testing.md) · [Security reporting](SECURITY.md). MIT license. This project was developed with AI assistance. Synthetic fixtures contain no operational secrets.
 

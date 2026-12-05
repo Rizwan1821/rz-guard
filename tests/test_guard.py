@@ -21,6 +21,18 @@ from guard.web import server
 from scripts.make_demo import archive, snapshots
 
 class Analysis(unittest.TestCase):
+    def test_advisory_drift_blocks_verification(self):
+        from scripts.verify_advisories import verify
+        item = {"package": {"ecosystem": "pip", "name": "urllib3"},
+                "vulnerable_version_range": "< 2.5.0", "first_patched_version": "2.5.0"}
+        record = dict(ghsa_id="GHSA-pq67-6m6q-mj2v", type="reviewed", withdrawn_at=None,
+                      severity="medium", vulnerabilities=[item])
+        verify("urllib3", record)
+        for change in ({"withdrawn_at": "today"}, {"type": "unreviewed"}, {"severity":"high"},
+                       {"vulnerabilities": []}, {"vulnerabilities": [item, item]},
+                       {"vulnerabilities": [dict(item, vulnerable_version_range="<= 2.5.0")]}):
+            self.assertRaises(ValueError, verify, "urllib3", dict(record, **change))
+
     def test_credential_flow_on_labelled_sources_and_sinks(self):
         from scripts.evaluate_flow import evaluate
         metrics = evaluate()
@@ -51,7 +63,8 @@ class Analysis(unittest.TestCase):
             ("a.env","-----BEGIN "+"PRIVATE KEY-----","-----BEGIN PUBLIC KEY-----","KEY-01"),
             ("a.env","ghp_"+"A"*36,"prefix_short","TOK-01"),
             ("requirements.txt","requests==2.32.3","requests==2.32.4","DEP-01"),
-            ("requirements.txt","PyYAML==5.3.1","PyYAML==5.4.0","DEP-02")]
+            ("requirements.txt","PyYAML==5.3.1","PyYAML==5.4.0","DEP-02"),
+            ("requirements.txt","urllib3==2.4","urllib3==2.5.0","DEP-03")]
         for path,bad,ok,rule in cases:
             with self.subTest(rule=rule):
                 self.assertEqual(set(inspect_file(path,bad)[1]),{rule})

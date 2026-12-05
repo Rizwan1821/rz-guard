@@ -1,5 +1,10 @@
 name: Verify local release
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '34 5 * * 2'
 permissions:
   contents: read
 jobs:
@@ -15,6 +20,8 @@ jobs:
           python-version: '3.12'
       - run: python3 -m compileall -q guard scripts tests
       - run: node --check web/desk.js
+      - name: Compare bundled rules with the reviewed advisory records
+        run: python3 -m scripts.verify_advisories
       - run: python3 -m unittest discover -s tests -v
       - name: Check optional script parsers and critical-path coverage
         run: |
