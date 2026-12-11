@@ -61,7 +61,10 @@ def main():
                 if any(v["count"] and ranks[RULES[v["rule"]][0].lower()] >= ranks[opts.fail_on] for v in result["groups"].values()):
                     return 1
     except KeyboardInterrupt:
-        return 0
+        if opts.cmd == "desk":
+            return 0
+        print("RZ Guard: interrupted.", file=sys.stderr)
+        return 130
     except (ValueError, OSError, sqlite3.Error) as exc:
         print(f"RZ Guard: {exc}", file=sys.stderr)
         return 2
