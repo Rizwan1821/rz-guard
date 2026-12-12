@@ -1,7 +1,8 @@
 """Compare shipped offline rules with reviewed GitHub advisories. Accepts no project inputs."""
 import json
+import os
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from guard.rules import PINS, REFERENCES, RULES
 
@@ -24,12 +25,22 @@ def verify(package, record):
         raise ValueError(f"Review changed fix or affected range for {rule}")
 
 
+def advisory_request(advisory):
+    if not re.fullmatch(r"GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}", advisory):
+        raise ValueError("Invalid advisory ID")
+    request = Request("https://api.github.com/advisories/" + advisory)
+    token = os.environ.get("GUARD_ADVISORY_TOKEN")
+    if token:
+        request.add_unredirected_header("Authorization", "Bearer " + token)
+    return request
+
+
 def main():
     for package, (rule, _) in PINS.items():
         advisory = REFERENCES[rule].split("/")[-1]
-        url = "https://api.github.com/advisories/" + advisory
-        with urlopen(url, timeout=20) as response:
-            if response.url != url:
+        request = advisory_request(advisory)
+        with urlopen(request, timeout=20) as response:
+            if response.url != request.full_url:
                 raise ValueError("Unexpected advisory endpoint")
             body = response.read(262145)
             if len(body) > 262144:

@@ -21,6 +21,22 @@ from guard.web import server
 from scripts.make_demo import archive, snapshots
 
 class Analysis(unittest.TestCase):
+    def test_advisory_authentication_is_optional_and_does_not_follow_redirects(self):
+        from scripts.verify_advisories import advisory_request
+        from unittest.mock import patch
+        from urllib.request import HTTPRedirectHandler
+        advisory = "GHSA-pq67-6m6q-mj2v"
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(advisory_request(advisory).has_header("Authorization"))
+            os.environ["GUARD_ADVISORY_TOKEN"] = "fixture"
+            request = advisory_request(advisory)
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture")
+            redirected = HTTPRedirectHandler().redirect_request(
+                request, None, 302, "Found", {}, "https://example.org/elsewhere")
+            self.assertFalse(redirected.has_header("Authorization"))
+            with self.assertRaises(ValueError):
+                advisory_request(advisory + "/other")
+
     def test_advisory_drift_blocks_verification(self):
         from scripts.verify_advisories import verify
         item = {"package": {"ecosystem": "pip", "name": "urllib3"},

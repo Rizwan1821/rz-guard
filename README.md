@@ -47,7 +47,7 @@ python3 -m guard export 1 > assessment.json
 python3 -m unittest discover -s tests -v
 ```
 
-Exit codes: 0 success, 1 threshold met, 2 invocation/analysis failure, 3 incomplete assessment with a CI threshold. Unsupported extensions are counted separately. A mixed-language repository can still pass the supported checks.
+Exit codes: 0 success, 1 threshold met, 2 invocation/analysis failure, 3 incomplete assessment with a CI threshold, 130 interrupted scan, history or export. Ctrl+C closes the desk normally. Unsupported extensions are counted separately. A mixed-language repository can still pass the supported checks.
 
 ### Limitations
 
