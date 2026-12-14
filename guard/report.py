@@ -67,6 +67,7 @@ def html(scan):
     for group in scan["groups"].values():
         rule = book[group["rule"]]
         cells = (group["rule"] + " · " + rule["title"], group["path"], group["state"], rule["severity"],
+                 "Not checked" if group["state"] == "unverified" else str(group["count"]),
                  ", ".join(map(str, group["lines"])) or "—", rule["remediation"])
         body.append("<tr>" + "".join("<td>" + escape(v) + "</td>" for v in cells) + "</tr>")
     notes = "".join("<li>" + escape(path + " — " + message) + "</li>" for path, message in scan["notes"])
@@ -76,12 +77,13 @@ def html(scan):
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
 <title>RZ Guard · {title}</title><style>body{{font:1rem/1.5 system-ui;margin:2rem auto;max-width:76rem;padding:0 1rem;color:#202632}}
-section{{overflow:auto}}table{{border-collapse:collapse}}td,th{{padding:.6rem;text-align:left;border-bottom:1px solid #bbb;vertical-align:top}}
+section{{overflow:auto}}section:focus-visible{{outline:3px solid currentColor;outline-offset:3px}}table{{border-collapse:collapse}}td,th{{padding:.6rem;text-align:left;border-bottom:1px solid #bbb;vertical-align:top}}
 code{{overflow-wrap:anywhere}}</style><main><h1>{title}</h1><p>RZ Guard · {escape(scan['created'])}</p>
-<p>Archive SHA-256 <code>{escape(scan['digest'])}</code></p><h2>Findings and verification history</h2>
-<section><table><thead><tr><th>Rule</th><th>Path</th><th>State</th><th>Severity</th><th>Sampled lines</th><th>Remediation</th></tr></thead>
+<p>Archive SHA-256 <code>{escape(scan['digest'])}</code></p><h2 id="findings">Findings and verification history</h2>
+<p>The Matches column gives the total for each rule and file. Line numbers are a sample of up to 12 matches.</p>
+<section tabindex="0" aria-labelledby="findings"><table aria-labelledby="findings"><thead><tr><th scope="col">Rule</th><th scope="col">Path</th><th scope="col">State</th><th scope="col">Severity</th><th scope="col">Matches</th><th scope="col">Sampled lines</th><th scope="col">Remediation</th></tr></thead>
 <tbody>{''.join(body)}</tbody></table></section>{'' if body else '<p>No finding groups recorded.</p>'}
-<h2>Assessment coverage</h2><p>{len(scan['coverage'])} files examined. {scan['skipped']} files excluded or unsupported.
+<h2>Assessment coverage</h2><p>Files examined: {len(scan['coverage'])}. Excluded or unsupported: {scan['skipped']}.
 A cleared group was rechecked on the same path. An unverified group still needs review.</p>
 <ul>{notes}</ul></main></html>"""
 

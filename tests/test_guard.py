@@ -229,6 +229,18 @@ class DeskApi(unittest.TestCase):
         self.assertTrue(run["invocations"][0]["toolExecutionNotifications"])
         self.assertIn(b"unverified", self.request("GET", path + "?format=html", **headers)[1])
 
+    def test_html_separates_match_totals_from_line_samples(self):
+        from guard.report import render
+        scan = self.http.history.save("many", run_worker(archive({"many.py": "eval(value)\n" * 15})))
+        group = next(iter(scan["groups"].values()))
+        self.assertEqual((group["count"], len(group["lines"])), (15, 12))
+        report = render(scan, "html")
+        self.assertIn('<th scope="col">Matches</th>', report)
+        self.assertIn('<td>15</td><td>1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12</td>', report)
+        self.assertIn('tabindex="0"', report)
+        group.update(state="unverified", lines=[], count=0)
+        self.assertIn("<td>Not checked</td>", render(scan, "html"))
+
     def test_portable_reports_escape_paths_and_keep_fingerprints_stable(self):
         from guard.report import render, sarif
         history = self.http.history
